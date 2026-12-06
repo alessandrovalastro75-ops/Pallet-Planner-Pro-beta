@@ -949,6 +949,11 @@ html,body{background:#e8edf3}
 </style>
 <link rel="icon" href="./icon-192.png" type="image/png">
 
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0a1628">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(console.error));}</script>
 </head><body class="pin-locked">
 <header class="top"><div class="brand"><svg class="planner-logo" width="64" height="74" viewBox="0 0 64 74" aria-hidden="true"><path fill="#ffe195" fill-rule="evenodd" d="M32 2 60 18 42 29Q37 32 31 29L19 22l-5 3L4 19zm0 8-7 4 11 7q3 2 6 0l5-3z"/><path fill="#f3b84e" fill-rule="evenodd" d="M2 23l28 16v13q0 8-7 4L9 48v12l-7-4zm7 12v6l13 8q2 1 2-1v-3z"/><path fill="#d58a21" fill-rule="evenodd" d="M34 39l28-16v14q0 8-7 12l-14 8v12l-7 4zm7 4v7l13-8q2-1 2-4v-3z"/></svg><h1>Pallet Planner <b>Pro</b></h1></div><nav><button class="gold" onclick="downloadApp()">↗ Condividi App</button><label class="theme-choice" for="themeChoice">Grafica<select id="themeChoice"><option value="relief">In rilievo</option><option value="previous">Classica</option></select></label></nav><div class="app-language" role="group" aria-label="Lingua / Language"><button type="button" data-app-language="it" aria-pressed="true">IT</button><button type="button" data-app-language="en" aria-pressed="false">EN</button></div></header>
 <main class="dashboard">
@@ -1446,7 +1451,7 @@ html,body{background:#e8edf3}
             });
         }
 
-        const PIN_CATALOGO = '381705';
+        const PIN_CATALOGO = '0703';
         let catalogUnlocked=false;
         function requestCatalogAccess(){
             const dialog=document.getElementById('catalogPinDialog');
@@ -5729,7 +5734,7 @@ async function printOrder(carrierDetails=null,customerReport=false){
 </dialog>
 <script>
 (() => {
-    const PIN_AVVIO = '674291'; // Cambia solo le cifre tra gli apici.
+    const PIN_AVVIO = '070375'; // Cambia solo le cifre tra gli apici.
     const dialog = document.getElementById('startupPin');
     const form = document.getElementById('startupPinForm');
     const input = document.getElementById('startupPinInput');
