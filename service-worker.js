@@ -1,3 +1,6 @@
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',e=>{if(e.request.method==='GET' && e.request.mode==='navigate' && e.request.url.startsWith(self.registration.scope))e.respondWith(fetch(e.request));});
+const CACHE='3p-beta-offline-cf975e4eb7b36739';
+const ROOT=self.registration.scope;
+const ASSETS=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(p=>new Request(new URL(p,ROOT),{cache:'reload'})));await self.skipWaiting();})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('3p-beta-offline-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})()));
+self.addEventListener('fetch',event=>{const r=event.request;if(r.method!=='GET'||!r.url.startsWith(ROOT))return;const u=new URL(r.url);if(r.mode==='navigate'&&(u.pathname===new URL(ROOT).pathname||u.pathname===new URL('index.html',ROOT).pathname)){event.respondWith((async()=>{const cache=await caches.open(CACHE);try{const response=await fetch(r,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);await cache.put(new URL('index.html',ROOT),response.clone());return response;}catch(e){return (await cache.match(new URL('index.html',ROOT)))||new Response('Prima apertura online necessaria.',{status:503});}})());}else if(ASSETS.some(p=>u.pathname===new URL(p,ROOT).pathname)){event.respondWith((async()=>{const cache=await caches.open(CACHE);return (await cache.match(new URL(u.pathname,u.origin)))||fetch(r);})());}});
