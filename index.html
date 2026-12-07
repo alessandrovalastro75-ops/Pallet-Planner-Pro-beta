@@ -717,7 +717,7 @@ const englishLabels={
     "Confronta volume e superficie delle alternative.": "Compare the volume and floor area of the alternatives.",
     "La proposta con meno pedane rientra nel 5% di superficie in più rispetto alla superficie minima.": "The layout with fewer pallets uses up to 5% more floor area than the minimum.",
     "PIN errato. Riprova.": "Incorrect PIN. Try again.",
-    "Tornerai alla schermata del PIN.": "You will return to the PIN screen.",
+    "Tornerai alla schermata iniziale.": "You will return to the main screen.",
     "Il progetto ha modifiche non salvate. Vuoi salvarlo prima di uscire?": "The project has unsaved changes. Save them before exiting?",
     "Bozza recuperata.": "Draft restored.",
     "Inserisci un nome per il progetto.": "Enter a project name.",
@@ -953,7 +953,7 @@ html,body{background:#e8edf3}
 <link rel="manifest" href="./manifest.webmanifest">
 <meta name="theme-color" content="#0a1628">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<script>window.addEventListener('DOMContentLoaded',()=>{const el=document.createElement('div');el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:4px;right:6px;z-index:40;background:#10243a;color:white;padding:2px 7px;border-radius:6px;font:11px system-ui;pointer-events:none';document.body.append(el);const update=()=>{el.textContent=navigator.onLine?'ONLINE':'OFFLINE';};update();window.addEventListener('online',update);window.addEventListener('offline',update);if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(reg=>{window.addEventListener('online',()=>reg.update().catch(console.error));}).catch(console.error);}});</script>
+<script>window.addEventListener('DOMContentLoaded',()=>{const el=document.createElement('div');el.setAttribute('role','status');el.style.cssText='position:fixed;bottom:4px;right:6px;z-index:40;background:#10243a;color:white;padding:2px 7px;border-radius:6px;font:11px system-ui;pointer-events:none';document.body.append(el);const update=()=>{el.textContent=navigator.onLine?'ONLINE':'OFFLINE';};update();window.addEventListener('online',update);window.addEventListener('offline',update);if('serviceWorker' in navigator && location.protocol!=='file:'){navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(reg=>{const check=()=>{if(navigator.onLine)reg.update().catch(console.error);};window.addEventListener('online',check);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});}).catch(console.error);}});</script>
 <style id="v13-ui-fix">
 #trialAccessoryForm .v13-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 #productDialog .v13-tabs button{min-height:44px;width:100%;margin:0;font-weight:700;white-space:normal}
@@ -986,7 +986,7 @@ html,body{background:#e8edf3}
 .v13-spare-count{font-weight:700;margin:8px 0;color:inherit}
 </style>
 <style>.v15-group-dialog{background:#edf3f9;color:#142d45;border:1px solid #a6bcd0;border-radius:16px;padding:20px;width:min(560px,92vw);max-height:85vh;overflow:auto}.v15-group-dialog h2,.v15-group-dialog h3{color:#142d45;margin:0 0 10px}.v15-group-dialog ul{padding-left:22px;margin:12px 0;overflow-wrap:anywhere}.v15-group-dialog button{display:block;width:100%;margin:8px 0;padding:12px;background:#15334e;color:white;border:1px solid #6987a2;border-radius:8px;font-weight:bold}.v15-group-dialog::backdrop{background:#071423aa}</style>
-</head><body class="pin-locked">
+</head><body>
 <header class="top"><div class="brand"><svg class="planner-logo" width="64" height="74" viewBox="0 0 64 74" aria-hidden="true"><path fill="#ffe195" fill-rule="evenodd" d="M32 2 60 18 42 29Q37 32 31 29L19 22l-5 3L4 19zm0 8-7 4 11 7q3 2 6 0l5-3z"/><path fill="#f3b84e" fill-rule="evenodd" d="M2 23l28 16v13q0 8-7 4L9 48v12l-7-4zm7 12v6l13 8q2 1 2-1v-3z"/><path fill="#d58a21" fill-rule="evenodd" d="M34 39l28-16v14q0 8-7 12l-14 8v12l-7 4zm7 4v7l13-8q2-1 2-4v-3z"/></svg><h1>Pallet Planner <b>Pro</b></h1></div><nav><button class="gold" onclick="downloadApp()">↗ Condividi App</button><label class="theme-choice" for="themeChoice">Grafica<select id="themeChoice"><option value="relief">In rilievo</option><option value="previous">Classica</option></select></label></nav><div class="app-language" role="group" aria-label="Lingua / Language"><button type="button" data-app-language="it" aria-pressed="true">IT</button><button type="button" data-app-language="en" aria-pressed="false">EN</button></div></header>
 <main class="dashboard">
 <section class="commessa panel"><div><h2 class="planner-section-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v16H5z M9 5V2h6v3 M8 10h8 M8 14h8 M8 18h6"/></svg><span>Dati Commessa</span></h2><p>Intestazione Spedizione</p></div><label>Cliente<input id="orderClient" autocomplete="off" placeholder="Inserisci ragione sociale o cliente..."></label><label>Ordine<input id="orderNumber" autocomplete="off" placeholder="Es. ORD-2026-014B"></label></section>
@@ -1243,6 +1243,15 @@ html,body{background:#e8edf3}
 <button type="submit">Apri catalogo</button>
 </form>
 </dialog>
+<dialog id="changeCatalogPinDialog" class="project-dialog" aria-labelledby="changeCatalogPinTitle">
+<form id="changeCatalogPinForm">
+<h2 id="changeCatalogPinTitle">Cambia PIN catalogo</h2>
+<label>PIN attuale<input name="oldPin" type="password" inputmode="numeric" autocomplete="off" required></label>
+<label>Nuovo PIN (4–12 cifre)<input name="newPin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" required></label>
+<label>Conferma nuovo PIN<input name="confirmPin" type="password" inputmode="numeric" pattern="[0-9]{4,12}" required></label>
+<p>Il nuovo PIN vale solo su questo dispositivo e browser.</p><p role="status"></p>
+<button type="button" onclick="this.closest('dialog').close()">Annulla</button><button type="submit" class="gold">Salva nuovo PIN</button>
+</form></dialog>
     <div id="catalogModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -1487,7 +1496,24 @@ html,body{background:#e8edf3}
         }
 
         const PIN_CATALOGO = '0703';
+        const catalogPinKey='3p_catalog_pin_r10';
+        function currentCatalogPin(){return localStorage.getItem(catalogPinKey)||PIN_CATALOGO;}
         let catalogUnlocked=false;
+        function changeCatalogPin(){
+            if(!catalogUnlocked)return;
+            const d=document.getElementById('changeCatalogPinDialog');
+            d.querySelector('form').reset();d.querySelector('[role=status]').textContent='';d.showModal();
+        }
+        document.getElementById('changeCatalogPinForm').onsubmit=e=>{
+            e.preventDefault();if(!catalogUnlocked)return;
+            const f=e.currentTarget, status=f.querySelector('[role=status]');
+            try{
+                if(f.elements.oldPin.value!==currentCatalogPin()){status.textContent='PIN attuale errato.';return;}
+                const next=f.elements.newPin.value;
+                if(!/^\d{4,12}$/.test(next)||next!==f.elements.confirmPin.value){status.textContent='Inserisci 4–12 cifre e conferma lo stesso PIN.';return;}
+                localStorage.setItem(catalogPinKey,next);f.reset();f.closest('dialog').close();closeCatalogModal();
+            }catch{status.textContent='Impossibile salvare il PIN nel browser.';}
+        };
         function requestCatalogAccess(){
             const dialog=document.getElementById('catalogPinDialog');
             document.getElementById('catalogPinForm').reset();
@@ -1497,7 +1523,8 @@ html,body{background:#e8edf3}
         document.getElementById('catalogPinForm').onsubmit=event=>{
             event.preventDefault();
             const input=document.getElementById('catalogPinInput');
-            if(input.value.trim()!==PIN_CATALOGO){
+            let expected;try{expected=currentCatalogPin();}catch{document.getElementById('catalogPinError').textContent='Archivio locale non disponibile.';return;}
+            if(input.value.trim()!==expected){
                 document.getElementById('catalogPinError').textContent=translateApp('PIN del catalogo errato.');
                 input.select();
                 return;
@@ -5017,7 +5044,7 @@ function startProjectRecovery(){
 }
 function showExitApp(){
     const dirty=JSON.stringify(projectSnapshot())!==savedSnapshot;
-    el('exitAppMessage').textContent=dirty?'Il progetto ha modifiche non salvate. Vuoi salvarlo prima di uscire?':'Tornerai alla schermata del PIN.';
+    el('exitAppMessage').textContent=dirty?'Il progetto ha modifiche non salvate. Vuoi salvarlo prima di uscire?':'Tornerai alla schermata iniziale.';
     el('exitAppDiscard').textContent=dirty?'Esci senza salvare':'Esci';
     el('exitAppSave').hidden=!dirty;
     exitAppDialog.returnValue='cancel';
@@ -5750,50 +5777,7 @@ async function printOrder(carrierDetails=null,customerReport=false){
 </script><script>
 
 </script>
-<dialog id="startupPin" aria-labelledby="startupPinTitle">
-<div class="pin-brand"><svg class="planner-logo" width="64" height="74" viewBox="0 0 64 74" aria-hidden="true"><path fill="#ffe195" fill-rule="evenodd" d="M32 2 60 18 42 29Q37 32 31 29L19 22l-5 3L4 19zm0 8-7 4 11 7q3 2 6 0l5-3z"/><path fill="#f3b84e" fill-rule="evenodd" d="M2 23l28 16v13q0 8-7 4L9 48v12l-7-4zm7 12v6l13 8q2 1 2-1v-3z"/><path fill="#d58a21" fill-rule="evenodd" d="M34 39l28-16v14q0 8-7 12l-14 8v12l-7 4zm7 4v7l13-8q2-1 2-4v-3z"/></svg><p><strong>Pallet Planner <span>Pro</span></strong></p></div>
-<form id="startupPinForm">
-<div class="app-language" role="group" aria-label="Lingua / Language"><button type="button" data-app-language="it" aria-pressed="true">IT</button><button type="button" data-app-language="en" aria-pressed="false">EN</button></div>
-<h2 id="startupPinTitle" tabindex="-1" autofocus>Accedi con PIN</h2>
-<p>Inserisci il PIN per aprire l’app.</p>
-<label for="startupPinInput">PIN di avvio</label>
-<div class="pin-field"><input type="password" id="startupPinInput" inputmode="numeric" autocomplete="off" required>
-<button class="pin-eye" type="button" aria-label="Mostra PIN" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.5"/></svg></button></div>
-<p id="startupPinStatus" role="status"></p>
-<button class="pin-go" type="submit">Continua</button>
-</form>
-</dialog>
-<script>
-(() => {
-    const PIN_AVVIO = '070375'; // Cambia solo le cifre tra gli apici.
-    const dialog = document.getElementById('startupPin');
-    const form = document.getElementById('startupPinForm');
-    const input = document.getElementById('startupPinInput');
-    const status = document.getElementById('startupPinStatus');
-    const eye = dialog.querySelector('.pin-eye');
-    dialog.addEventListener('cancel', event => event.preventDefault());
-    eye.addEventListener('click', () => {
-        const visible = input.type === 'password';
-        input.type = visible ? 'text' : 'password';
-        eye.setAttribute('aria-pressed', String(visible));
-        eye.setAttribute('aria-label', visible ? 'Nascondi PIN' : 'Mostra PIN');
-    });
-    form.addEventListener('submit', event => {
-        event.preventDefault();
-        if (input.value.trim() !== PIN_AVVIO) {
-            status.textContent = 'PIN errato. Riprova.';
-            input.focus();
-            input.select();
-            return;
-        }
-        form.reset();
-        dialog.close();
-        document.body.classList.remove('pin-locked');
-        startProjectRecovery();
-    });
-    dialog.showModal();
-})();
-</script>
+
 <dialog id="editOrderDialog" class="project-dialog" aria-labelledby="editOrderTitle">
 <h2 id="editOrderTitle">Modifica ordine</h2>
 
@@ -6015,10 +5999,10 @@ function openOrderImport(mode){
     pendingOrder=[];
     importExcluded=[];
     importBlocked=true;
-    orderFile.accept=mode==='pdf'?'.pdf,application/pdf':mode==='photo'?'image/*':'.xlsx';
+    orderFile.accept=mode==='pdf'?'.pdf,application/pdf':mode==='photo'?'image/*':'.xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel.sheet.macroEnabled.12';
     orderFile.value='';
     orderRows.replaceChildren();
-    orderStatus.textContent=mode==='pdf'?'Scegli un PDF, anche scansionato.':mode==='photo'?'Scatta o scegli una foto leggibile dell’ordine.':'Scegli un file Excel .xlsx.';
+    orderStatus.textContent=mode==='pdf'?'Scegli un PDF, anche scansionato.':mode==='photo'?'Scatta o scegli una foto leggibile dell’ordine.':'Scegli un file Excel .xlsx o .xlsm.';
     orderConfirm.disabled=true;
     orderDialog.showModal();
 }
@@ -7254,7 +7238,7 @@ function v14RenderCatalog(){
  const make=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n;};
  const btn=(txt,fn)=>{const b=make('button',txt);b.type='button';b.onclick=fn;return b;};
  const titles={apparati:'CATALOGO APPARATI',accessori:'CATALOGO ACCESSORI',spare:'CATALOGO SPARE PARTS'};
- if(!v14CatalogTab){const menu=make('div','','v14-menu');for(const [k,title] of Object.entries(titles))menu.append(btn(title+'  ›',()=>{v14CatalogTab=k;v14RenderCatalog();}));body.append(menu);return;}
+ if(!v14CatalogTab){const menu=make('div','','v14-menu');for(const [k,title] of Object.entries(titles))menu.append(btn(title+'  ›',()=>{v14CatalogTab=k;v14RenderCatalog();}));menu.append(btn("CAMBIA PIN CATALOGO",changeCatalogPin));body.append(menu);return;}
  const tab=v14CatalogTab,head=make('div','','v14-head');head.append(make('h4',titles[tab]),btn('← Cataloghi',()=>{v14CatalogTab='';v14RenderCatalog();}),btn('+ Nuovo',()=>tab==='apparati'?openNewArticleForm():v14EditLocal(tab)));body.append(head);
  const search=make('input','','v14-search');search.type='search';search.placeholder='Cerca codice o descrizione…';search.setAttribute('aria-label','Cerca codice o descrizione');const count=make('p'),list=make('div','','v14-list');body.append(search,count,list);
  const render=()=>{const rows=tab==='apparati'?catalog:tab==='accessori'?accessoryCatalog:v13Spares;const q=search.value.trim().toLowerCase();const found=rows.filter(a=>(a.id+' '+a.name).toLowerCase().includes(q));count.textContent=found.length+' / '+rows.length+' articoli';list.replaceChildren();for(const a of found){const row=make('div','','v14-row'),info=make('div','','v14-info'),actions=make('div','','v14-actions');info.append(make('strong',a.id+' — '+a.name),make('small',(tab==='apparati'?packingDimensions(a)+' • ':'')+(a.weight>0?a.weight+' kg':'Peso mancante')+(tab==='accessori'&&a.l&&a.p&&a.h?' • '+a.l+'×'+a.p+'×'+a.h+' cm':'')));if(tab==='apparati'&&catalogImage(a.image)){const img=make('img');img.src=catalogImage(a.image);img.alt='';row.append(img);}actions.append(btn('Modifica',()=>tab==='apparati'?editCatalogArticle(a.id):v14EditLocal(tab,a)),btn('Elimina',()=>{if(tab==='apparati'){deleteCatalogArticle(a.id);return;}if(!appConfirm('Eliminare '+a.id+' dal catalogo?'))return;const next=rows.filter(r=>r!==a);if(v14SaveLocal(tab,next))render();}));row.append(info,actions);list.append(row);}if(!found.length)list.append(make('p','Nessun articolo trovato'));};search.oninput=render;render();
@@ -7286,4 +7270,8 @@ function r9Guard(exit){
 const r9Picker=el('productDialog');
 r9Picker.querySelector('form[method="dialog"]').addEventListener('submit',e=>{if(r9Guard(()=>r9Picker.close()))e.preventDefault();});
 r9Picker.addEventListener('cancel',e=>{if(r9Guard(()=>r9Picker.close()))e.preventDefault();});
+</script><script>
+window.addEventListener('DOMContentLoaded',()=>{
+    try{startProjectRecovery();}catch(error){console.error('Recupero progetto:',error);}
+},{once:true});
 </script></body></html>
