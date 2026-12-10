@@ -1120,7 +1120,18 @@ html,body{background:#e8edf3}
 <dl id="shipmentWeightList"></dl>
 </section>
 <section class="panel action">
-    <button id="calculateOptimization" type="button" onclick="calculateOrder()">▶ <span>Calcola<br>Ottimizzazione</span></button>
+    <details id="engineTestPanel" style="margin:12px 0;padding:14px;border:1px solid #6aa2b6;border-radius:12px;background:#102e40;color:#fff">
+<summary style="cursor:pointer;font-weight:800">⚙️ Opzioni avanzate del motore</summary>
+<p style="font-size:14px;line-height:1.45">L’affinamento automatico è attivo. Se necessario, seleziona il motore originale R12 per continuare a lavorare senza affinamento.</p>
+<label for="engineTestMode">Modalità di calcolo</label>
+<select id="engineTestMode" style="display:block;width:100%;margin:8px 0 12px;padding:12px;font-size:16px;border-radius:8px;background:#fff;color:#152e40">
+<option value="original">Motore originale R12</option>
+<option value="refined" selected>Ottimizzazione automatica migliorata (predefinita)</option>
+<option value="compare">Confronto diagnostico (mostra originale)</option>
+</select>
+<div id="engineTestResult" style="white-space:pre-wrap" aria-live="polite" style="font-size:14px;white-space:pre-line">Affinamento automatico attivo.</div>
+</details>
+<button id="calculateOptimization" type="button" onclick="calculateOrder()">▶ <span>Calcola<br>Ottimizzazione</span></button>
     <button type="button" id="reviewAlternatives" hidden>Rivedi le soluzioni</button>
     <div id="optimizationFeedback" hidden>
         <div class="optimization-heading">
@@ -3007,6 +3018,268 @@ function tallestPallet(plan){
 }
 </script>
 <script id="optimizationWorkerSource" type="text/plain">
+
+// R12 TEST: optional post-optimizer, original solver remains untouched.
+function refineLocalPallets(plan,dims,height){
+  const cloned=plan.map(p=>({...p,boxes:p.boxes.map(b=>({...b}))}));
+  const fitsHeight=p=>p.height<=palletHeightLimit(p.l,p.p,height)+1e-8;
+  const noCollision=boxes=>boxes.every((a,i)=>boxes.slice(i+1).every(b=>!(overlapArea(a,b)>1e-7&&Math.min(a.z+a.h,b.z+b.h)>Math.max(a.z,b.z)+1e-7)));
+  const support=boxes=>boxes.every(a=>a.z<1e-8||(()=>{
+    const below=boxes.filter(b=>Math.abs(b.z+b.h-a.z)<1e-7);
+    const contact=below.reduce((s,b)=>s+overlapArea(a,b),0);
+    // Existing R12 virtual flat-pinwheel support is allowed, but do not assume arbitrary voids are filled.
+    return contact>=a.l*a.p*0.50-1e-7;
+  })());
+  const valid=p=>fitsHeight(p)&&p.weight<=weightLimit&&p.boxes.every(b=>b.x>=-1e-7&&b.y>=-1e-7&&b.x+b.l<=p.l+1e-7&&b.y+b.p<=p.p+1e-7)&&noCollision(p.boxes)&&support(p.boxes)&&!invalidTrolleyStack(p.boxes);
+  let changes=[];
+  // V16: bounded complete-layer rebuild: repeated four-way pinwheels below
+  // a different four-way pinwheel and a mixed-format 3x2 top deck.
+  // Article codes are irrelevant; only dimensions, weight, support and limits count.
+  for(let pi=0;pi<cloned.length;pi++){
+    const old=cloned[pi];
+    if(old.boxes.length<14||old.boxes.length>50)continue;
+    const groups=new Map();
+    for(const box of old.boxes){
+      const key=[Math.max(box.l,box.p),Math.min(box.l,box.p),box.h].join(':');
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(box);
+    }
+    const pinSlots=(sample,z)=>{
+      const a=Math.max(sample.l,sample.p),b=Math.min(sample.l,sample.p);
+      if(a+b>old.l+1e-7||a+b>old.p+1e-7)return null;
+      const x=(old.l-a-b)/2,y=(old.p-a-b)/2;
+      return [[x,y,a,b],[x+a,y,b,a],[x+b,y+a,a,b],[x,y+b,b,a]].map(v=>({x:v[0],y:v[1],l:v[2],p:v[3],z}));
+    };
+    let best=null;
+    for(const lower of groups.values()){
+      if(lower.length<8||lower.length%4!==0)continue;
+      const baseSlots=pinSlots(lower[0],0);
+      if(!baseSlots)continue;
+      const baseLayers=lower.length/4;
+      for(const middle of groups.values()){
+        if(middle===lower||middle.length!==4)continue;
+        const middleZ=baseLayers*lower[0].h;
+        const middleSlots=pinSlots(middle[0],middleZ);
+        if(!middleSlots)continue;
+        const rest=old.boxes.filter(box=>!lower.includes(box)&&!middle.includes(box));
+        if(rest.length!==6)continue;
+        if(!rest.every(box=>Math.abs(box.h-rest[0].h)<1e-7))continue;
+        const deckZ=middleZ+middle[0].h;
+        if(base+deckZ+rest[0].h>palletHeightLimit(old.l,old.p,height)+1e-7)continue;
+        const lowerBoxes=[];
+        for(let layer=0;layer<baseLayers;layer++){
+          for(let slot=0;slot<4;slot++){
+            const b=lower[layer*4+slot],v=baseSlots[slot];
+            lowerBoxes.push({...b,...v,z:layer*b.h});
+          }
+        }
+        const middleBoxes=middle.map((b,i)=>({...b,...middleSlots[i]}));
+        // Enumerate the six ways to choose a three-box first row, and both
+        // orientations for each box. Center the resulting 3x2 grid.
+        for(let mask=0;mask<64;mask++){
+          const first=rest.filter((_,i)=>mask&(1<<i));
+          if(first.length!==3)continue;
+          const second=rest.filter((_,i)=>!(mask&(1<<i)));
+          for(let orientations=0;orientations<64;orientations++){
+            const rowA=first.map((b,i)=>((orientations>>i)&1)?{...b,l:b.p,p:b.l}:{...b});
+            const rowB=second.map((b,i)=>((orientations>>(i+3))&1)?{...b,l:b.p,p:b.l}:{...b});
+            const widthA=rowA.reduce((v,b)=>v+b.l,0),widthB=rowB.reduce((v,b)=>v+b.l,0);
+            const depthA=Math.max(...rowA.map(b=>b.p)),depthB=Math.max(...rowB.map(b=>b.p));
+            if(Math.max(widthA,widthB)>old.l+1e-7||depthA+depthB>old.p+1e-7)continue;
+            const startY=(old.p-depthA-depthB)/2;
+            const topBoxes=[];
+            for(const [row,y] of [[rowA,startY],[rowB,startY+depthA]]){
+              let x=(old.l-row.reduce((v,b)=>v+b.l,0))/2;
+              for(const b of row){topBoxes.push({...b,x,y,z:deckZ});x+=b.l;}
+            }
+            const placed=[...lowerBoxes,...middleBoxes,...topBoxes];
+            const trial={...old,boxes:placed,height:base+Math.max(...placed.map(b=>b.z+b.h)),weight:old.weight};
+            if(!valid(trial))continue;
+            const center=cargoCenter(trial)[2],oldCenter=cargoCenter(old)[2];
+            if(center>=oldCenter-1e-7)continue;
+            if(!best||trial.height<best.trial.height-1e-7||
+               (Math.abs(trial.height-best.trial.height)<1e-7&&center<best.center))best={trial,center};
+          }
+        }
+      }
+    }
+    if(best){cloned[pi]=best.trial;changes.push('V16 piani a girandola e piano misto '+(pi+1));}
+  }
+  // V11: construct complete regular layers over four compatible base cartons.
+  // This is a general geometric pattern, not an article-code exception.
+  for(let pi=0;pi<cloned.length;pi++){
+    const old=cloned[pi];
+    const groups=new Map();
+    for(const b of old.boxes){const k=[Math.max(b.l,b.p),Math.min(b.l,b.p),b.h].join(':');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(b);}
+    let chosen=null;
+    for(const baseGroup of groups.values()){
+      if(baseGroup.length<4)continue;
+      const a=Math.max(baseGroup[0].l,baseGroup[0].p),b=Math.min(baseGroup[0].l,baseGroup[0].p),bh=baseGroup[0].h;
+      if(a===b||a+b>old.l+1e-7||a+b>old.p+1e-7)continue;
+      for(const layerGroup of groups.values()){
+        if(layerGroup===baseGroup||layerGroup.length<9||layerGroup.length%9!==0)continue;
+        const sample=layerGroup[0],layers=layerGroup.length/9;
+        const options=[[sample.l,sample.p],[sample.p,sample.l]];
+        for(const [w,d] of options){
+          if(3*w>old.l+1e-7||3*d>old.p+1e-7)continue;
+          const ox=(old.l-(a+b))/2,oy=(old.p-(a+b))/2;
+          const slots=[[ox,oy,a,b],[ox+a,oy,b,a],[ox+b,oy+a,a,b],[ox,oy+b,b,a]];
+          const selected=baseGroup.slice(0,4);
+          const baseBoxes=selected.map((v,i)=>({...v,x:slots[i][0],y:slots[i][1],l:slots[i][2],p:slots[i][3],z:0}));
+          const gx=(old.l-3*w)/2,gy=(old.p-3*d)/2;
+          const grid=layerGroup.map((v,i)=>({...v,x:gx+(i%9%3)*w,y:gy+Math.floor(i%9/3)*d,z:bh+Math.floor(i/9)*sample.h,l:w,p:d}));
+          const remaining=old.boxes.filter(v=>!selected.includes(v)&&!layerGroup.includes(v));
+          const top=bh+layers*sample.h;
+          const placed=[...baseBoxes,...grid];
+          // Pack residual boxes onto the top deck; test both orientations and a finite 1cm grid.
+          const sorted=[...remaining].sort((x,y)=>y.l*y.p-x.l*x.p||y.weight-x.weight);
+          let ok=true;
+          for(const item of sorted){
+            let found=null;
+            // V12: permit a second residual tier, rather than forcing every leftover onto one top deck.
+            // Candidate heights are derived only from already placed box tops; no floating boxes.
+            const levels=[...new Set([top,...placed.filter(q=>q.z>=top-1e-7).map(q=>q.z+q.h)])].sort((a,b)=>a-b);
+            for(const z of levels){
+              if(found)break;
+              if(z+item.h>palletHeightLimit(old.l,old.p,height)+1e-7)continue;
+              for(const [rw,rd] of [[item.l,item.p],[item.p,item.l]]){
+                if(found)break;
+                for(let y=0;y<=old.p-rd+1e-7&&!found;y+=1){
+                  for(let x=0;x<=old.l-rw+1e-7;x+=1){
+                    const candidate={...item,x,y,z,l:rw,p:rd};
+                    if(placed.some(q=>overlapArea(candidate,q)>1e-7&&Math.min(candidate.z+candidate.h,q.z+q.h)>Math.max(candidate.z,q.z)+1e-7))continue;
+                    const below=placed.filter(q=>Math.abs(q.z+q.h-z)<1e-7);
+                    const contact=below.reduce((sum,q)=>sum+overlapArea(q,candidate),0);
+                    if(contact+1e-7<candidate.l*candidate.p*.5)continue;
+                    if(invalidTrolleyStack([...placed,candidate]))continue;
+                    found=candidate;break;
+                  }
+                }
+              }
+            }
+            if(!found){ok=false;break;}placed.push(found);
+          }
+          if(!ok)continue;
+          const trial={...old,boxes:placed,height:Math.max(...placed.map(v=>v.z+v.h)),weight:old.weight};
+          if(!valid(trial))continue;
+          const cg=cargoCenter(trial)[2];
+          if(cg>=cargoCenter(old)[2]-1e-7)continue;
+          if(!chosen||cg<chosen.cg)chosen={trial,cg};
+        }
+      }
+    }
+    if(chosen){cloned[pi]=chosen.trial;changes.push('base a girandola e piani completi '+(pi+1));}
+  }
+  // R13 TEST: bounded full repacking with a dimensionally homogeneous pinwheel base.
+  // This is a genuine rebuild, not a vertical shift of the existing boxes.
+  for(let pi=0;pi<cloned.length;pi++){
+    const old=cloned[pi];
+    if(old.boxes.length>55||old.boxes.length<8)continue;
+    const groups=new Map();
+    for(const box of old.boxes){
+      const key=[Math.max(box.l,box.p),Math.min(box.l,box.p),box.h].join(':');
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(box);
+    }
+    let best=null;
+    for(const group of groups.values()){
+      if(group.length<4)continue;
+      const sample=group[0];
+      if(Math.max(sample.l,sample.p)+Math.min(sample.l,sample.p)>Math.min(old.l,old.p))continue;
+      const rest=old.boxes.filter(box=>!group.includes(box));
+      const orders=[
+        [...rest].sort((a,b)=>b.l*b.p-a.l*a.p||b.weight-a.weight),
+        [...rest].sort((a,b)=>b.weight-a.weight||b.l*b.p-a.l*a.p),
+        [...rest].sort((a,b)=>a.h-b.h||b.l*b.p-a.l*a.p),
+        [...rest].sort((a,b)=>b.h-a.h||b.l*b.p-a.l*a.p)
+      ];
+      for(const order of orders){
+        const candidate=pinwheelPallet([old.l,old.p],sample);
+        if(!candidate)continue;
+        candidate.allowSmallFace=false;
+        const selected=group.slice(0,4);
+        if(!selected.every(box=>put(candidate,box,height,weightLimit,Infinity,true)))continue;
+        if(candidate.boxes.length!==4||candidate.boxes.some(b=>b.z>1e-8))continue;
+        const pending=[...group.slice(4),...order];
+        const unplaced=pending.filter(box=>!put(candidate,box,height,weightLimit,Infinity,false));
+        if(unplaced.length||candidate.boxes.length!==old.boxes.length)continue;
+        if(!valid(candidate))continue;
+        // A lower centre of gravity may require a taller arrangement; respect the transport height instead of the original pallet height.
+        if(!fitsHeight(candidate))continue;
+        const newCenter=cargoCenter(candidate)[2],oldCenter=cargoCenter(old)[2];
+        if(newCenter>=oldCenter-1e-7)continue;
+        if(!best||newCenter<best.center)best={trial:candidate,center:newCenter};
+      }
+    }
+    if(best){cloned[pi]=best.trial;changes.push('ricomposizione base '+(pi+1));}
+  }
+  // Geometrically equivalent, equal-height rectangles can form a flat four-way pinwheel.
+  for(let pi=0;pi<cloned.length;pi++){
+    const p=cloned[pi];
+    const groups=new Map();
+    p.boxes.forEach((b,i)=>{
+      if(b.z<1e-7)return;
+      const a=Math.max(b.l,b.p),c=Math.min(b.l,b.p);
+      const key=[a,c,b.h].join(':');
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(i);
+    });
+    let best=null;
+    for(const group of groups.values()){
+      if(group.length<4)continue;
+      const members=group.map(i=>p.boxes[i]);
+      const a=Math.max(members[0].l,members[0].p),b=Math.min(members[0].l,members[0].p),h=members[0].h;
+      if(a+b>p.l+1e-7||a+b>p.p+1e-7)continue;
+      // Preserve the already successful packing: lift only the other articles.
+      // Any extra equivalent cartons are placed in the space of the old top layer.
+      const x=(p.l-a-b)/2,y=(p.p-a-b)/2;
+      const basePositions=[[x,y,a,b],[x+a,y,b,a],[x+b,y+a,a,b],[x,y+b,b,a]];
+      const oldLowest=Math.min(...members.map(v=>v.z));
+      const oldSlots=members.filter(v=>Math.abs(v.z-oldLowest)<1e-7);
+      if(oldSlots.length<Math.max(0,members.length-4))continue;
+      const options=[members.slice(0,4),members.slice(-4)];
+      for(const selected of options){
+        const chosen=new Set(selected);
+        const leftovers=members.filter(v=>!chosen.has(v));
+        const other=p.boxes.filter(v=>!members.includes(v));
+        const shifted=other.map(v=>({...v,z:v.z+h}));
+        const relocated=selected.map((v,i)=>({...v,x:basePositions[i][0],y:basePositions[i][1],l:basePositions[i][2],p:basePositions[i][3],z:0}));
+        // Reuse existing proven positions for leftover boxes, at the freed upper layer.
+        const topSlots=oldSlots.map(v=>({x:v.x,y:v.y,l:v.l,p:v.p}));
+        const upper=leftovers.map((v,i)=>({...v,...topSlots[i],z:oldLowest+h}));
+        const trial={...p,boxes:[...relocated,...shifted,...upper]};
+        trial.height=Math.max(...trial.boxes.map(v=>v.z+v.h));
+        trial.weight=p.weight;
+        if(!valid(trial))continue;
+        const originalCenter=cargoCenter(p)[2],newCenter=cargoCenter(trial)[2];
+        if(newCenter>=originalCenter-1e-6)continue;
+        if(!best||newCenter<best.center)best={trial,center:newCenter};
+      }
+    }
+    if(best){cloned[pi]=best.trial;changes.push('base '+(pi+1));}
+  }
+  // Repack each small pallet on all allowed smaller bases, keeping exact manifest.
+  for(let pi=0;pi<cloned.length;pi++){
+    const p=cloned[pi];
+    if(p.boxes.length>10)continue;
+    const sourceBoxes=p.boxes.map(b=>({...b}));
+    let best=p;
+    for(const dim of dims.filter(([l,w])=>l*w<p.l*p.p)){
+      const variants=[sourceBoxes,[...sourceBoxes].sort((a,b)=>a.weight-b.weight),[...sourceBoxes].sort((a,b)=>b.l*b.p-a.l*a.p)];
+      for(const variant of variants){
+        for(const candidate of palletCandidates(dim,variant,height,false,true,false)){
+          const q=candidate.p;
+          if(candidate.remaining.length||q.boxes.length!==p.boxes.length||!valid(q))continue;
+          if(palletVolume(q)<palletVolume(best)-1e-8)best=q;
+        }
+      }
+    }
+    if(best!==p){cloned[pi]=best;changes.push('volume '+(pi+1));}
+  }
+  return {plan:cloned,changes};
+}
+
+
 let composedPallets;
 function optimizeShipment({remaining,dims,height,balanced,automatic,manualPallets},report){
     composedPallets=manualPallets;
@@ -3088,6 +3361,33 @@ function optimizeShipment({remaining,dims,height,balanced,automatic,manualPallet
             });
         });
     }
+    // Optional refinement: expand single-pallet repacks across existing candidates.
+    // Original mode remains available as fallback.
+    if(arguments[0].engineTestMode==='refined'){
+        const trialSources=[...candidates].sort(compare).slice(0,8);
+        const trials=[];
+        for(const source of trialSources){
+            for(let index=0;index<source.length;index++){
+                const pallet=source[index];
+                if(pallet.boxes.length>12)continue; // bounded search
+                const smaller=dims.filter(([l,p])=>l*p<pallet.l*pallet.p);
+                for(const dim of smaller){
+                    const cartons=pallet.boxes.map(box=>({...box}));
+                    const variants=[cartons,[...cartons].sort((a,b)=>a.weight-b.weight),[...cartons].sort((a,b)=>b.l*b.p-a.l*a.p)];
+                    for(const itemsToTry of variants){
+                        const proposals=palletCandidates(dim,itemsToTry,height,false,true,false);
+                        for(const {p:packed,remaining:left} of proposals){
+                            if(left.length||packed.boxes.length!==cartons.length||packed.height>palletHeightLimit(...dim,height)||packed.weight>weightLimit)continue;
+                            if(invalidTrolleyStack(packed.boxes))continue;
+                            const candidate=source.map((old,j)=>j===index?packed:old);
+                            if(shipmentVolume(candidate)<shipmentVolume(source)-1e-8)trials.push(candidate);
+                        }
+                    }
+                }
+            }
+        }
+        addPlans(trials);
+    }
     const finalists=rank(candidates);
     const safeCandidates=candidates.filter(plan=>!hasHeavyUpperBoxes(plan));
     const safeFinalist=safeCandidates.length?rank(safeCandidates).minimum:null;
@@ -3097,6 +3397,29 @@ function optimizeShipment({remaining,dims,height,balanced,automatic,manualPallet
     addPlans(resized);
     report(95,'Preparazione del risultato…');
     const compact=rank(candidates);
+    if(arguments[0].engineTestMode==='refined'){
+        // Evaluate each original objective independently. Never refine the 4-pallet
+        // minimum and then accidentally use it as the 3-pallet alternative.
+        const initialMinimum=compact.minimum;
+        const initialFewest=compact.fewest;
+        const diagnostics=[];
+        const limit=shipmentVolume(initialMinimum)+0.05*(shipmentVolume(initialMinimum)+shipmentVolume(manualPallets));
+        for(const [key,original] of [['minimum',initialMinimum],['fewest',initialFewest]]){
+            if(!original){diagnostics.push(key+': assente');continue;}
+            const baseline=shipmentVolume(original);
+            let improved;
+            try{improved=refineLocalPallets(original,dims,height);}
+            catch(error){diagnostics.push(key+': ERRORE '+String(error&&error.message||error));continue;}
+            const volume=shipmentVolume(improved.plan);
+            const accepted=improved.changes.length>0&&volume<=limit+1e-8;
+            diagnostics.push(key+': '+original.length+' pedane, '+baseline.toFixed(4)+' m³ → '+volume.toFixed(4)+' m³; '+
+                (improved.changes.length?improved.changes.join(', '):'nessuna proposta geometrica')+
+                '; '+(accepted?'ACCETTATA':'NON ACCETTATA')+
+                (improved.changes.length&&!accepted?' (limite globale '+limit.toFixed(4)+' m³)':''));
+            if(accepted){compact[key]=improved.plan;compact.refinementChanges=(compact.refinementChanges||[]).concat(key+': '+improved.changes.join(', '));}
+        }
+        compact.refinementDiagnostics=diagnostics;
+    }
     if(compact.fewest.length===compact.minimum.length)compact.fewest=undefined;
     const heavy=Object.values(compact).filter(Boolean).some(hasHeavyUpperBoxes);
     const safe=heavy?candidates.filter(plan=>!hasHeavyUpperBoxes(plan)).sort(compare)[0]:null;
@@ -3438,6 +3761,7 @@ function findShorterHeavyPlan(items,dims,height,compact,lower){
     candidates.sort((a,b)=>tallestPallet(a)-tallestPallet(b)||comparePalletSurface(a,b));
     return candidates[0];
 }
+
 </script>
 <script>const el=id=>document.getElementById(id);
 const formats=[[114,114],[80,120],[60,80],[80,80]];
@@ -3547,6 +3871,7 @@ function refreshAfterRemoval(recalculate=true){
     if(pallets.length)publishProject(pallets);
     if (recalculate&&manifest.length) calculateOrder();
 }
+function shipmentVolumeClient(plan){return plan.reduce((sum,p)=>sum+p.l*p.p*p.height/1e6,0);}
 let optimizationWorker=null;
 const optimizationButton=el('calculateOptimization');
 function showOptimizationProgress(value,message){
@@ -3624,6 +3949,10 @@ function calculateOrder(selected=0){
     stopOptimization();
     el('optimizationFeedback').hidden=true;
     const input=optimizationInputs();
+    const testMode=el('engineTestMode')?.value||'original';
+    const testOutput=el('engineTestResult');
+    if(testOutput)testOutput.textContent='Modalità selezionata: '+(testMode==='refined'?'AFFINAMENTO ATTIVO: risultato pronto per l’uso dopo i controlli previsti.':testMode==='compare'?'CONFRONTO: viene visualizzato soltanto l’originale.':'ORIGINALE R12')+'\nCalcolo in corso…';
+    input.engineTestMode=testMode==='compare'?'original':testMode;
     const {height,dims,remaining}=input;
     const fixed=input.manualPallets;
     const available=new Map(manifest.map(box=>[box.id,{...box,used:0}]));
@@ -3653,7 +3982,8 @@ function calculateOrder(selected=0){
     const invalid=remaining.find(b=>![b.l,b.p,b.h,b.weight].every(v=>Number.isFinite(v)&&v>0)||
         !Number.isInteger(b.maxLayers)||b.maxLayers<1||b.weight+tare>weightLimit||![b,smallestFace(b)].some(shape=>shape&&shape.h+base<=height&&dims.some(([l,p])=>fits(shape,l,p)&&shape.h+base<=palletHeightLimit(l,p,height))));;
     if(invalid){appAlert('Il prodotto '+invalid.id+' non rientra nei limiti o ha dati incompleti.');return;}
-    const snapshot=JSON.stringify(input);
+    // Compare only shipment inputs: engineTestMode is a diagnostic setting, not a project change.
+    const snapshot=JSON.stringify(optimizationInputs());
     showOptimizationProgress(0,'Ottimizzazione in corso. Calcolo delle prime disposizioni…');
     optimizationButton.disabled=true;
     const fail=()=>{
@@ -3687,6 +4017,31 @@ function calculateOrder(selected=0){
             }
             try{
                 const {compact,lower,heavy}=data.result;
+                if(testOutput){
+                    const plan=compact.minimum;
+                    testOutput.textContent='Risultato '+(input.engineTestMode==='original'?'originale':'sperimentale')+': '+plan.length+' pedane, '+shipmentVolumeClient(plan).toFixed(4)+' m³. '+(compact.refinementChanges?.length?'AFFINAMENTO APPLICATO: '+compact.refinementChanges.join(', '):testMode==='refined'?'NESSUNA RICOMPOSIZIONE ACCETTATA':'')+(testMode==='compare'?' Avvio del confronto…':'');
+                }
+                if(compact.refinementDiagnostics?.length) console.info('[3P Affinamento]',compact.refinementDiagnostics);
+                if(testMode==='compare'&&!window.__testComparisonRunning){
+                    window.__testComparisonRunning=true;
+                    const originalPlan=compact.minimum;
+                    const originalStats={count:originalPlan.length,volume:shipmentVolumeClient(originalPlan)};
+                    const originalResult=data.result;
+                    const worker2Source=el('shipmentEngine').textContent+'\n'+el('optimizationWorkerSource').textContent;
+                    const url2=URL.createObjectURL(new Blob([worker2Source],{type:'text/javascript'}));
+                    const compareWorker=new Worker(url2);URL.revokeObjectURL(url2);
+                    compareWorker.onerror=()=>{window.__testComparisonRunning=false;if(testOutput)testOutput.textContent='Confronto non riuscito; risultato originale conservato.';};
+                    compareWorker.onmessage=({data:second})=>{
+                        if(second.value!==undefined)return;
+                        window.__testComparisonRunning=false;
+                        if(second.failed||!second.result){if(testOutput)testOutput.textContent='Ricerca sperimentale non riuscita; risultato originale conservato.';return;}
+                        const refinedPlan=second.result.compact.minimum;
+                        const refinedStats={count:refinedPlan.length,volume:shipmentVolumeClient(refinedPlan)};
+                        if(testOutput)testOutput.textContent='ORIGINALE: '+originalStats.count+' pedane · '+originalStats.volume.toFixed(4)+' m³\nSPERIMENTALE: '+refinedStats.count+' pedane · '+refinedStats.volume.toFixed(4)+' m³\nDifferenza: '+(originalStats.volume-refinedStats.volume).toFixed(4)+' m³.\nIl risultato visualizzato rimane quello originale; il confronto non pubblica automaticamente la variante sperimentale.';
+                        compareWorker.terminate();
+                    };
+                    compareWorker.postMessage({...input,engineTestMode:'refined'});
+                }
                 if(heavy||compact.fewest||compact.smallerFootprint||[...fixed,...compact.minimum].some(isTallNarrowPallet)){
                     const args=[compact,lower,heavy,height,selected];
                     optimizationAlternatives={snapshot,args,choice:0};
