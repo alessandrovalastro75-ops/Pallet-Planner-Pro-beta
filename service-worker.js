@@ -1,4 +1,4 @@
-const CACHE='3p-beta-offline-v17-20261210';
+const CACHE='3p-beta-offline-v18-20261210';
 const ROOT=self.registration.scope;
 const ASSETS=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const INDEX=new URL('index.html',ROOT).href;
