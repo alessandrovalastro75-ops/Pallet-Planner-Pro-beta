@@ -1,9 +1,29 @@
-const CACHE='3p-beta-offline-v18-20261210';
+const CACHE='3p-beta-offline-v19-beta-r4-20261213';
 const ROOT=self.registration.scope;
 const ASSETS=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const INDEX=new URL('index.html',ROOT).href;
-self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS.map(p=>new Request(new URL(p,ROOT),{cache:'reload'})));await self.skipWaiting();})()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('3p-beta-offline-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})()));
+const SHA256={
+  "index.html": "8a14ee4241eb248ba5d414244b2ca02b98a9436b0edf2f5404d76c6f9ebfea3f",
+  "manifest.webmanifest": "c80fae725f8a68f3e8314d28e99a2bc99a21614c87652600991ebc142540dca1",
+  "icon-192.png": "f4a138bf40260096344124c4877ae1c9d95fbd0c28bba1b4beaf07a11776ac80",
+  "icon-512.png": "b23b27e2aa5076d8b775a4feda9296a4198e2730863264a1a22e1933bd202c09"
+};
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const entries=await Promise.all(ASSETS.map(async path=>{
+  const url=new URL(path,ROOT).href;
+  const response=await fetch(url,{cache:'reload'});
+  if(!response.ok)throw Error('HTTP '+response.status+' '+path);
+  const bytes=await response.clone().arrayBuffer();
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  const hex=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  if(hex!==SHA256[path])throw Error('SHA-256 '+path);
+  return [url,response];
+ }));
+ const cache=await caches.open(CACHE);
+ for(const [url,response] of entries)await cache.put(url,response);
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key==='3p-beta-offline-v18-20261210')await caches.delete(key);await self.clients.claim();})()));
 self.addEventListener('fetch',event=>{
  const r=event.request;if(r.method!=='GET'||!r.url.startsWith(ROOT))return;
  const u=new URL(r.url);
