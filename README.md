@@ -1,2 +1,2 @@
 # Pallet-Planner-Pro-beta
-3P Pallet Planner Pro - V19 BETA R5 CUMULATIVA
+3P Pallet Planner Pro - V19 BETA R6 CUMULATIVA
