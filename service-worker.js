@@ -1,9 +1,9 @@
-const CACHE='3p-beta-offline-v19-beta-r6-20261214';
+const CACHE='3p-beta-offline-v19-beta-r6-20261215';
 const ROOT=self.registration.scope;
 const ASSETS=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const INDEX=new URL('index.html',ROOT).href;
 const SHA256={
-  "index.html": "de7cf3ca96ccaec38a4523b2a0bec213f5f9d0bef44747945badaffc8e54a0f4",
+  "index.html": "07052b4f7cd9b6dd3ff66b44adae77157a698ed62e24cffbb49d0375cf4396cc",
   "manifest.webmanifest": "4b787b1ad9e6536a82acc4ad7d7138629ea442674256c9bb4e5dbeeb1679b3ea",
   "icon-192.png": "f4a138bf40260096344124c4877ae1c9d95fbd0c28bba1b4beaf07a11776ac80",
   "icon-512.png": "b23b27e2aa5076d8b775a4feda9296a4198e2730863264a1a22e1933bd202c09"
@@ -23,7 +23,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  for(const [url,response] of entries)await cache.put(url,response);
  await self.skipWaiting();
 })()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key==='3p-beta-offline-v19-beta-r5-20261213')await caches.delete(key);await self.clients.claim();})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key==='3p-beta-offline-v19-beta-r6-20261214')await caches.delete(key);await self.clients.claim();})()));
 self.addEventListener('fetch',event=>{
  const r=event.request;if(r.method!=='GET'||!r.url.startsWith(ROOT))return;
  const u=new URL(r.url);
