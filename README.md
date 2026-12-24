@@ -1,6 +1,6 @@
 # Pallet-Planner-Pro-beta
-3P Pallet Planner Pro - V19 BETA R7 CUMULATIVA
+3P Pallet Planner Pro - V19 BETA R8
 
-Build LAB-MAIN-f1ab5724d73d
+Build LAB-R8-11983bf250a9 · LAB 79d82fd · 24/12/2026
 
-Affiancamento centrato su supporto singolo e ricostruzione verticale TR003/HP e avviso aggiornamenti in italiano e inglese.
+Etichette spedizione laser e termiche, anteprima, stampa, PDF vettoriale e SSCC nel progetto.

@@ -1,11 +1,11 @@
-const BUILD='LAB-MAIN-f1ab5724d73d';
+const BUILD='LAB-R8-11983bf250a9';
 const CACHE='3p-r6:'+self.registration.scope+':'+BUILD;
 const ROOT=self.registration.scope;
 const ASSETS=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const INDEX=new URL('index.html',ROOT).href;
 const SHA256={
-  "index.html": "539190ecb67a8f4911154814e17e6c7e53bc47062c9de236c9c6d9034e0348fd",
-  "manifest.webmanifest": "fd752d8b5385241cf84e3a410136636ff9a356518b973be319e37f7803ab1e62",
+  "index.html": "7cb10a48a36fd41d17ae396f87390d14c5494e1df6e5aac59ffecc256a7a3dc5",
+  "manifest.webmanifest": "93cde793f5623e48de6becf4319bad1611d3a9d2eef05c455c8511afa6239237",
   "icon-192.png": "f4a138bf40260096344124c4877ae1c9d95fbd0c28bba1b4beaf07a11776ac80",
   "icon-512.png": "b23b27e2aa5076d8b775a4feda9296a4198e2730863264a1a22e1933bd202c09"
 };
