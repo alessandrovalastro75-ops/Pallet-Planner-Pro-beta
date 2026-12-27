@@ -1,11 +1,11 @@
-const BUILD='R9-439d2fe9b0a1';
+const BUILD='R10-98b51cf1dc2c';
 const CACHE='3p-r6:'+self.registration.scope+':'+BUILD;
 const ROOT=self.registration.scope;
 const ASSETS=['index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const INDEX=new URL('index.html',ROOT).href;
 const SHA256={
-  "index.html": "cc2082905d1b2ecfe05dfcab379422457a7b201f63031434891e756fd8106bd2",
-  "manifest.webmanifest": "0912de6170a47b551e034921a58a5b4948bf5090ed86273636996880aa46cd66",
+  "index.html": "68aff1684ed22774621bc48f50b3bb92742ee7c97f40fe80572fca6e7a02db81",
+  "manifest.webmanifest": "08648c1b8cb5dc446dca653a2cdd0dab4ce8b94b2de8f21fa542b93aa9a1595a",
   "icon-192.png": "f4a138bf40260096344124c4877ae1c9d95fbd0c28bba1b4beaf07a11776ac80",
   "icon-512.png": "b23b27e2aa5076d8b775a4feda9296a4198e2730863264a1a22e1933bd202c09"
 };
