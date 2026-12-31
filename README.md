@@ -1,7 +1,15 @@
-# 3P Pallet Planner Pro — R10 Enterprise Premium
-27/12/2026 · R10-98b51cf1dc2c · da LAB-R10.3-98b51cf1dc2c · precedente R9 615b12f
+# 3P Pallet Planner Pro — R12.1 Enterprise Premium
 
-Navigazione mobile per sezioni, gestione progetti, riepilogo delle spedizioni, schede pedana e ispezione dei colli. Avvisi PDF distinti per generazione, scrittura verificata ed errore. Composizione manuale mantenuta.
-Apparato 10100.071 aggiornato a 37 × 36 × 24 cm, tara standard 0,7 kg e lordo 7 kg.
+Versione ufficiale del 31/12/2026 · Build `R12.1-ba41b08d7c52`
 
-Salvare il progetto prima dell’aggiornamento. Alla notifica chiudere tutte le finestre dell’app e riaprirla online nello stesso profilo. Non cancellare i dati del sito. Verificare la versione prima di usare la PWA offline.
+[Apri 3P Pallet Planner Pro](https://alessandrovalastro75-ops.github.io/Pallet-Planner-Pro-beta/)
+
+## Novità della R12.1
+
+- Le quantità valide si aggiornano quando si esce dal campo, si preme Invio o si avvia l’ottimizzazione.
+- La schermata di confronto evidenzia i vantaggi delle disposizioni principali. «Mostra altre alternative» raccoglie le proposte con benefici distinti. «Mostra tutte le varianti» permette di consultare le restanti configurazioni.
+- Dopo una modifica delle quantità, controlla il contatore dei colli, ottimizza di nuovo e conferma la disposizione prima di generare report, Packing List ed etichette.
+
+## Aggiornamento e uso offline
+
+Salva il progetto prima dell’aggiornamento. Apri l’app online nello stesso browser e profilo. Alla notifica di aggiornamento, chiudi tutte le finestre dell’app e riaprila online. Verifica la build in «VERSIONE APP» prima dell’uso offline. Conserva i dati del sito per mantenere l’archivio locale.

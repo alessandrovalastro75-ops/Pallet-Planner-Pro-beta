@@ -1,5 +1,5 @@
-const BUILD='R12-6e2351655086'
-const SHA256={"index.html":"7572b61400b4c6bc1a4bb25c20fc3a871d58263cdbd55100f1a3ffb6eedead49","manifest.webmanifest":"cb1c123050a8b9884ca39708ecafa9555244d12d86fc8fb5a0c3620d14af7f87","icon-192.png":"f4a138bf40260096344124c4877ae1c9d95fbd0c28bba1b4beaf07a11776ac80","icon-512.png":"b23b27e2aa5076d8b775a4feda9296a4198e2730863264a1a22e1933bd202c09"}
+const BUILD='R12.1-ba41b08d7c52'
+const SHA256={"index.html":"371caa0138073cc86033e63c2d000c97b1e99d6dfabaaa39635e5e3a51b4c468","manifest.webmanifest":"bd762b8c0d3e236943198026332a4e80b6e04e391daa98bc734933d9c853baeb","icon-192.png":"f4a138bf40260096344124c4877ae1c9d95fbd0c28bba1b4beaf07a11776ac80","icon-512.png":"b23b27e2aa5076d8b775a4feda9296a4198e2730863264a1a22e1933bd202c09"}
 const ROOT=self.registration.scope
 const PREFIX='3p-r6:'+ROOT+':'
 const CACHE=PREFIX+BUILD
